@@ -40,6 +40,8 @@ class _PenggunaAkunPageState extends State<PenggunaAkunPage> {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
+      height: double.infinity,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -47,136 +49,159 @@ class _PenggunaAkunPageState extends State<PenggunaAkunPage> {
           colors: [
             Color(0xFFE7EDF9),
             Color(0xFF9DB2DA),
-            Color(0xFF6684BC),
+            Color(0xFF5774B0),
           ],
+          stops: [0.0, 0.55, 1.0],
         ),
       ),
       child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Profil Pengguna',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: navy,
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // KARTU PROFIL
-              _card(
-                child: Row(
+        child: CustomScrollView(
+          physics: const ClampingScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: navy,
-                      child: Text(
-                        _nama.isNotEmpty ? _nama[0].toUpperCase() : 'U',
-                        style: const TextStyle(
-                          fontSize: 22,
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    const Text(
+                      'Profil Pengguna',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: navy,
+                        letterSpacing: -0.3,
                       ),
                     ),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 20),
+
+                    _card(
+                      child: Row(
                         children: [
-                          Text(
-                            _nama,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: navy,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            widget.email,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Colors.black54,
-                            ),
-                          ),
-                          const SizedBox(height: 7),
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
+                            padding: const EdgeInsets.all(3),
                             decoration: BoxDecoration(
-                              color: navy,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: const Text(
-                              'User',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: navy.withValues(alpha: 0.18),
+                                width: 2,
                               ),
+                            ),
+                            child: CircleAvatar(
+                              radius: 30,
+                              backgroundColor: navy,
+                              child: Text(
+                                _nama.isNotEmpty ? _nama[0].toUpperCase() : 'U',
+                                style: const TextStyle(
+                                  fontSize: 26,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _nama,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: navy,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  widget.email,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFF5B6475),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 11,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: navy.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Text(
+                                    'User',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: navy,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
+
+                    const SizedBox(height: 22),
+
+                    _group([
+                      _menuItem(
+                        icon: Icons.edit_rounded,
+                        title: 'Edit nama profil',
+                        onTap: _editNama,
+                      ),
+                      _menuItem(
+                        icon: Icons.lock_rounded,
+                        title: 'Ganti kata sandi',
+                        onTap: _gantiPassword,
+                      ),
+                      _menuItem(
+                        icon: Icons.support_agent_rounded,
+                        title: 'Bantuan',
+                        onTap: _bantuan,
+                      ),
+                    ]),
+
+                    const SizedBox(height: 14),
+
+                    _group([
+                      _menuItem(
+                        icon: Icons.logout_rounded,
+                        title: 'Keluar',
+                        iconColor: const Color(0xFFD32F2F),
+                        textColor: const Color(0xFFD32F2F),
+                        onTap: _konfirmasiKeluar,
+                      ),
+                    ]),
+
+                    const Spacer(),
+                    const SizedBox(height: 24),
+
+                    const Center(
+                      child: Text(
+                        'Energi bersih, masa depan lebih baik',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-
-              const SizedBox(height: 12),
-
-
-              const SizedBox(height: 12),
-
-              _menuItem(
-                icon: Icons.edit,
-                title: 'Edit nama profil',
-                onTap: _editNama,
-              ),
-
-              const SizedBox(height: 9),
-
-              _menuItem(
-                icon: Icons.lock,
-                title: 'Ganti kata sandi',
-                onTap: _gantiPassword,
-              ),
-
-              const SizedBox(height: 9),
-
-              _menuItem(
-                icon: Icons.support_agent,
-                title: 'Bantuan',
-                onTap: _bantuan,
-              ),
-
-              const SizedBox(height: 9),
-
-              _menuItem(
-                icon: Icons.logout,
-                title: 'Keluar',
-                iconColor: Colors.red,
-                textColor: Colors.red,
-                onTap: _konfirmasiKeluar,
-              ),
-
-              const SizedBox(height: 20),
-
-              const Center(
-                child: Text(
-                  'Energi bersih, masa depan lebih baik',
-                  style: TextStyle(fontSize: 11, color: Colors.white),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -185,19 +210,56 @@ class _PenggunaAkunPageState extends State<PenggunaAkunPage> {
   Widget _card({required Widget child}) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: navy.withValues(alpha: 0.05),
-            blurRadius: 7,
-            offset: const Offset(0, 3),
+            color: navy.withValues(alpha: 0.12),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
       child: child,
+    );
+  }
+
+  Widget _group(List<Widget> items) {
+    final children = <Widget>[];
+    for (var i = 0; i < items.length; i++) {
+      children.add(items[i]);
+      if (i != items.length - 1) {
+        children.add(
+          Divider(
+            height: 1,
+            thickness: 1,
+            indent: 68,
+            endIndent: 16,
+            color: navy.withValues(alpha: 0.07),
+          ),
+        );
+      }
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: navy.withValues(alpha: 0.08),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: children),
+      ),
     );
   }
 
@@ -208,35 +270,38 @@ class _PenggunaAkunPageState extends State<PenggunaAkunPage> {
     Color iconColor = navy,
     Color textColor = navy,
   }) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(15),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(15),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: iconColor.withValues(alpha: 0.1),
-                child: Icon(icon, size: 17, color: iconColor),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(fontSize: 13, color: textColor),
+              child: Icon(icon, size: 20, color: iconColor),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: textColor,
                 ),
               ),
-              const Icon(
-                Icons.chevron_right,
-                color: Colors.black45,
-                size: 20,
-              ),
-            ],
-          ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: textColor.withValues(alpha: 0.45),
+              size: 22,
+            ),
+          ],
         ),
       ),
     );
