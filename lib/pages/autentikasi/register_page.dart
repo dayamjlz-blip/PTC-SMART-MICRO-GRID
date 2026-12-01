@@ -94,7 +94,7 @@ class _RegisterPageState extends State<RegisterPage> {
           hintText: hint,
           hintStyle: const TextStyle(
             color: Color(0xFF554D4D),
-            fontSize: 13,
+            fontSize: 14,
           ),
           filled: true,
           fillColor: Colors.white,
@@ -122,7 +122,7 @@ class _RegisterPageState extends State<RegisterPage> {
               color: Color(0xFF31487A),
             ),
           ),
-          errorStyle: const TextStyle(fontSize: 10),
+          errorStyle: const TextStyle(fontSize: 11),
         ),
       ),
     );
@@ -132,6 +132,8 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
+        width: double.infinity,
+        height: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
@@ -148,10 +150,11 @@ class _RegisterPageState extends State<RegisterPage> {
             builder: (context, constraints) {
               final scale = constraints.maxWidth / 412;
 
-              return SingleChildScrollView(
-                child: SizedBox(
-                  width: constraints.maxWidth,
-                  child: Column(
+              return CustomScrollView(
+                slivers: [
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Column(
                     children: [
                       SizedBox(height: 8 * scale),
 
@@ -322,7 +325,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                     'Sudah punya akun? ',
                                     style: TextStyle(
                                       color: Colors.white70,
-                                      fontSize: 12,
+                                      fontSize: 13,
                                     ),
                                   ),
                                   GestureDetector(
@@ -339,7 +342,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                       'Masuk di sini',
                                       style: TextStyle(
                                         color: Colors.white,
-                                        fontSize: 12,
+                                        fontSize: 13,
                                         fontWeight: FontWeight.bold,
                                         decoration: TextDecoration.underline,
                                         decorationColor: Colors.white,
@@ -358,30 +361,33 @@ class _RegisterPageState extends State<RegisterPage> {
                                   'Reset Form',
                                   style: TextStyle(
                                     color: Colors.white70,
-                                    fontSize: 12,
+                                    fontSize: 13,
                                   ),
                                 ),
                               ),
 
-                              SizedBox(height: 16 * scale),
-
-                              // Footer
-                              const Text(
-                                'Sistem Smart Micro-Grid ITH 2026',
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 11,
-                                ),
-                              ),
-
-                              SizedBox(height: 16 * scale),
                             ],
                           ),
                         ),
                       ),
+
+                      SizedBox(height: 16 * scale),
+                      const Spacer(),
+
+                      // Footer
+                      const Text(
+                        'Sistem Smart Micro-Grid ITH 2026',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+
+                      SizedBox(height: 20 * scale),
                     ],
+                    ),
                   ),
-                ),
+                ],
               );
             },
           ),
