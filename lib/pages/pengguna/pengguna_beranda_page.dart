@@ -7,6 +7,19 @@ class PenggunaBerandaPage extends StatelessWidget {
   static const Color blue = Color(0xFF6E8FCB);
   static const Color green = Color(0xFF279B69);
 
+  // Nilai telemetri awal (sama dengan beranda Admin)
+  static const double panelPowerW = 1.62;
+  static const double panelVolt = 5.62;
+  static const double panelCurrentMa = 288;
+
+  static const double socPercent = 76;
+  static const double batteryVolt = 4.02;
+  static const double loadCurrentMa = 140;
+  static const double criticalSocLimit = 30;
+
+  static const double lightPercent = 68;
+  static const double airTempC = 31.2;
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -96,29 +109,32 @@ class PenggunaBerandaPage extends StatelessWidget {
                           child: Stack(
                             alignment: Alignment.center,
                             children: [
-                              const SizedBox(
+                              SizedBox(
                                 width: 96,
                                 height: 96,
                                 child: CircularProgressIndicator(
-                                  value: 0.62,
+                                  value: socPercent / 100,
                                   strokeWidth: 9,
-                                  backgroundColor: Color(0xFFE1E7F1),
-                                  valueColor:
-                                      AlwaysStoppedAnimation(navy),
+                                  backgroundColor: const Color(0xFFE1E7F1),
+                                  valueColor: AlwaysStoppedAnimation(
+                                    socPercent <= criticalSocLimit
+                                        ? Colors.red
+                                        : navy,
+                                  ),
                                 ),
                               ),
-                              const Column(
+                              Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    '62%',
-                                    style: TextStyle(
+                                    '${socPercent.toInt()}%',
+                                    style: const TextStyle(
                                       fontSize: 22,
                                       fontWeight: FontWeight.bold,
                                       color: navy,
                                     ),
                                   ),
-                                  Text(
+                                  const Text(
                                     'SoC',
                                     style: TextStyle(
                                       fontSize: 11,
@@ -131,18 +147,18 @@ class PenggunaBerandaPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 20),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             children: [
                               _SensorRow(
                                 'Tegangan',
-                                '3,86 V',
+                                '${batteryVolt.toStringAsFixed(2)} V',
                               ),
                               _SensorRow(
-                                'Arus',
-                                '0,12 A',
+                                'Arus Beban',
+                                '${loadCurrentMa.toInt()} mA',
                               ),
-                              _SensorRow(
+                              const _SensorRow(
                                 'Status',
                                 'Charging',
                                 valueColor: green,
@@ -160,19 +176,19 @@ class PenggunaBerandaPage extends StatelessWidget {
                         color: const Color(0xFFF5F7FB),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Batas kritis',
+                          const Text(
+                            'Batas Kritis',
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.black54,
                             ),
                           ),
                           Text(
-                            '30% (Aman)',
-                            style: TextStyle(
+                            '${criticalSocLimit.toInt()}% (Aman)',
+                            style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                               color: green,
@@ -194,9 +210,9 @@ class PenggunaBerandaPage extends StatelessWidget {
                   children: [
                     _heading('Panel Surya • INA219-1'),
                     const SizedBox(height: 12),
-                    const Text(
-                      '1,62 W',
-                      style: TextStyle(
+                    Text(
+                      '${panelPowerW.toStringAsFixed(2)} W',
+                      style: const TextStyle(
                         fontSize: 27,
                         fontWeight: FontWeight.bold,
                         color: navy,
@@ -211,13 +227,13 @@ class PenggunaBerandaPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     const Divider(color: Color(0xFFE1E5ED)),
-                    const _SensorRow(
-                      'Tegangan panel',
-                      '5,82 V',
+                    _SensorRow(
+                      'Tegangan Panel',
+                      '${panelVolt.toStringAsFixed(2)} V',
                     ),
-                    const _SensorRow(
-                      'Arus panel',
-                      '0,28 A',
+                    _SensorRow(
+                      'Arus Panel',
+                      '${panelCurrentMa.toInt()} mA',
                     ),
                   ],
                 ),
@@ -232,7 +248,7 @@ class PenggunaBerandaPage extends StatelessWidget {
                     child: _environmentCard(
                       icon: Icons.wb_sunny_outlined,
                       iconColor: const Color(0xFFE5A52A),
-                      value: '74%',
+                      value: '${lightPercent.toInt()}%',
                       label: 'Cahaya (LDR)',
                     ),
                   ),
@@ -241,8 +257,8 @@ class PenggunaBerandaPage extends StatelessWidget {
                     child: _environmentCard(
                       icon: Icons.thermostat,
                       iconColor: blue,
-                      value: '31,2 °C',
-                      label: 'Suhu udara (DHT22)',
+                      value: '${airTempC.toStringAsFixed(1)} °C',
+                      label: 'Suhu Udara (DHT22)',
                     ),
                   ),
                 ],
