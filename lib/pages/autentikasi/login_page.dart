@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:smart_mikro_grid/models/user.dart';
 import 'package:smart_mikro_grid/navigation/main_navigation.dart';
+import 'package:smart_mikro_grid/services/auth_service.dart';
+import 'package:smart_mikro_grid/utils/validators.dart';
 import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -17,87 +19,57 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final formKey = GlobalKey<FormState>();
-  final usernameController = TextEditingController();
+  final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  final AuthService _authService = AuthService();
 
   bool loginSuccess = false;
-  int failedAttempts = 0;
+  bool isLoading = false;
   String message = '';
   bool isPasswordVisible = false;
 
-  void _masukDenganRole(String role, {String? nama}) {
-    final activeAccount = widget.account ??
-        User(
-          name: nama ?? (role == 'Admin' ? 'Admin Micro-Grid' : 'Pengguna'),
-          email: role == 'Admin'
-              ? 'admin@microgrid.ith.ac.id'
-              : 'user@microgrid.ith.ac.id',
-          password: '123',
-          role: role,
-        );
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => MainNavigation(account: activeAccount),
-      ),
-    );
-  }
-
-  void submitLogin() {
+  Future<void> submitLogin() async {
     if (!formKey.currentState!.validate()) return;
 
-    final inputUsername = usernameController.text.trim();
-    final inputPassword = passwordController.text;
-    final account = widget.account;
+    setState(() {
+      isLoading = true;
+      message = '';
+    });
 
-    bool success = false;
-    String loggedInName = inputUsername;
-    String detectedRole =
-        inputUsername.toLowerCase().contains('admin') ? 'Admin' : 'Pengguna';
+    try {
+      final loggedUser = await _authService.loginWithEmail(
+        email: emailController.text,
+        password: passwordController.text,
+      );
 
-    if (account != null) {
-      success =
-          (inputUsername == account.name && inputPassword == account.password);
-      loggedInName = account.name;
-      detectedRole = account.role;
-    } else {
-      success = inputUsername.isNotEmpty && inputPassword.isNotEmpty;
-    }
+      if (!mounted) return;
 
-    if (success) {
       setState(() {
         loginSuccess = true;
-        failedAttempts = 0;
-        message = 'Login berhasil. Selamat datang, $loggedInName!';
+        isLoading = false;
+        message = 'Login berhasil. Selamat datang, ${loggedUser.name}!';
       });
 
-      final loggedUser = account ??
-          User(
-            name: loggedInName,
-            email: '$loggedInName@microgrid.ith.ac.id',
-            password: inputPassword,
-            role: detectedRole,
-          );
-
-      Navigator.pushReplacement(
+      Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(
           builder: (context) => MainNavigation(account: loggedUser),
         ),
+        (route) => false,
       );
-    } else {
+    } catch (e) {
+      if (!mounted) return;
       setState(() {
         loginSuccess = false;
-        failedAttempts++;
-        message = 'Username atau password salah!';
+        isLoading = false;
+        message = e.toString().replaceFirst('Exception: ', '');
       });
     }
   }
 
   @override
   void dispose() {
-    usernameController.dispose();
+    emailController.dispose();
     passwordController.dispose();
     super.dispose();
   }
@@ -177,7 +149,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 4),
                         const Text(
-                          "Masuk ke akun Anda untuk melanjutkan",
+                          "Masuk menggunakan email terdaftar Anda",
                           style: TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),
@@ -212,9 +184,9 @@ class _LoginPageState extends State<LoginPage> {
                           const SizedBox(height: 16),
                         ],
 
-                        // FIELD USERNAME
+                        // FIELD EMAIL
                         const Text(
-                          "Username",
+                          "Email",
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -223,14 +195,14 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 6),
                         TextFormField(
-                          controller: usernameController,
+                          controller: emailController,
+                          keyboardType: TextInputType.emailAddress,
                           decoration: InputDecoration(
-                            hintText:
-                                "Masukkan username (ketik 'admin' untuk Admin)",
+                            hintText: "Masukkan email Anda",
                             hintStyle: const TextStyle(
                                 fontSize: 12.5, color: Colors.grey),
                             prefixIcon:
-                                const Icon(Icons.person_outline, size: 20),
+                                const Icon(Icons.email_outlined, size: 20),
                             filled: true,
                             fillColor: const Color(0xFFF8FAFC),
                             contentPadding:
@@ -251,12 +223,7 @@ class _LoginPageState extends State<LoginPage> {
                                   color: Color(0xFF5B8DF6), width: 1.5),
                             ),
                           ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return "Username tidak boleh kosong";
-                            }
-                            return null;
-                          },
+                          validator: validateEmailInput,
                         ),
                         const SizedBox(height: 16),
 
@@ -326,7 +293,7 @@ class _LoginPageState extends State<LoginPage> {
                           width: double.infinity,
                           height: 48,
                           child: ElevatedButton(
-                            onPressed: submitLogin,
+                            onPressed: isLoading ? null : submitLogin,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF2C3E50),
                               elevation: 2,
@@ -334,98 +301,24 @@ class _LoginPageState extends State<LoginPage> {
                                 borderRadius: BorderRadius.circular(24),
                               ),
                             ),
-                            child: const Text(
-                              "Masuk",
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
+                            child: isLoading
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Text(
+                                    "Masuk",
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
                           ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // PEMBATAS AKSES CEPAT DEVELOPMENT
-                        Row(
-                          children: [
-                            Expanded(
-                                child: Divider(color: Colors.grey.shade300)),
-                            const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 8.0),
-                              child: Text(
-                                "Akses Cepat (Dev)",
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xFF64748B),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                                child: Divider(color: Colors.grey.shade300)),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-
-                        // TOMBOL PILIH ROLE LANGSUNG (ADMIN / PENGGUNA)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () => _masukDenganRole('Admin'),
-                                icon: const Icon(
-                                  Icons.admin_panel_settings_rounded,
-                                  size: 16,
-                                  color: Color(0xFF1E3A8A),
-                                ),
-                                label: const Text(
-                                  "Admin",
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF1E3A8A),
-                                  ),
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 10),
-                                  side: const BorderSide(
-                                      color: Color(0xFF1E3A8A)),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () => _masukDenganRole('Pengguna'),
-                                icon: const Icon(
-                                  Icons.person_rounded,
-                                  size: 16,
-                                  color: Color(0xFF0066FF),
-                                ),
-                                label: const Text(
-                                  "Pengguna",
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF0066FF),
-                                  ),
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 10),
-                                  side: const BorderSide(
-                                      color: Color(0xFF0066FF)),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
                         ),
                         const SizedBox(height: 20),
 
