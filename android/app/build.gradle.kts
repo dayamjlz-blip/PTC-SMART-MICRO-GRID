@@ -9,7 +9,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.profil_mahasiswa"
+    namespace = "com.example.smart_micro_grid"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -19,7 +19,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.SolariX"
+        applicationId = "com.example.smart_micro_grid"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
