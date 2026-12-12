@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:smart_mikro_grid/models/telemitry_model.dart';
+import 'package:smart_mikro_grid/services/telemetry_service.dart';
 import 'package:smart_mikro_grid/models/user.dart';
 import 'package:smart_mikro_grid/utils/figma_colors.dart';
 
@@ -16,23 +20,54 @@ class _AdminBerandaPageState extends State<AdminBerandaPage> {
   static const Color darkSlate = Color(0xFF0F172A);
   static const Color mutedSlate = Color(0xFF64748B);
 
-  bool isAutoMode = true;
-  bool isKipasOn = false; // Relay 1 (GPIO 26): Kipas DC — Beban Sekunder
-  bool isLampuOn = true; // Relay 2 (GPIO 27): Lampu LED — Beban Prioritas
+  // Data realtime dari ESP32 (node telemetri & kontrol di Realtime Database)
+  StreamSubscription<Telemetri>? _telSub;
+  StreamSubscription<Kontrol>? _kontrolSub;
+  Telemetri _t = TelemetryService.instance.latest ?? Telemetri.kosong;
+  Kontrol _kontrol = Kontrol.awal;
 
-  // Nilai telemetri awal (akan terhubung ke Firebase & ESP32 pada tahap integrasi)
-  final double panelPowerW = 1.62;
-  final double panelVolt = 5.62;
-  final double panelCurrentMa = 288;
+  bool get isAutoMode => _kontrol.isAuto;
+  // Mode AUTO: tampilkan kondisi relay sebenarnya; MANUAL: perintah terakhir.
+  bool get isKipasOn => isAutoMode ? _t.kipasOn : _kontrol.relayKipas;
+  bool get isLampuOn => isAutoMode ? _t.lampuOn : _kontrol.relayLampu;
 
-  final double socPercent = 76;
-  final double batteryVolt = 4.02;
-  final double loadCurrentMa = 140;
+  double get panelPowerW => _t.panelPowerW;
+  double get panelVolt => _t.panelVolt;
+  double get panelCurrentMa => _t.panelCurrentMa;
+  double get socPercent => _t.socPercent;
+  double get batteryVolt => _t.batteryVolt;
+  double get loadCurrentMa => _t.batteryCurrentMa;
   final double criticalSocLimit = 30;
+  double get lightPercent => _t.lightPercent;
+  double get airTempC => _t.airTempC;
+  double get pPredW => _t.pPredW;
 
-  final double lightPercent = 68;
-  final double airTempC = 31.2;
-  final double pPredW = 1.48;
+  @override
+  void initState() {
+    super.initState();
+    _telSub = TelemetryService.instance.telemetriStream.listen((t) {
+      if (mounted) setState(() => _t = t);
+    });
+    _kontrolSub = TelemetryService.instance.watchKontrol().listen((k) {
+      if (mounted) setState(() => _kontrol = k);
+    });
+  }
+
+  @override
+  void dispose() {
+    _telSub?.cancel();
+    _kontrolSub?.cancel();
+    super.dispose();
+  }
+
+  void _kirim(Future<void> aksi) {
+    aksi.catchError((Object e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal mengirim perintah: $e')),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,13 +101,19 @@ class _AdminBerandaPageState extends State<AdminBerandaPage> {
                             ),
                           ),
                           const SizedBox(height: 3),
-                          const Row(
+                          Row(
                             children: [
-                              Icon(Icons.circle, color: Colors.green, size: 10),
-                              SizedBox(width: 6),
+                              Icon(
+                                Icons.circle,
+                                color: _t.isOnline ? Colors.green : Colors.red,
+                                size: 10,
+                              ),
+                              const SizedBox(width: 6),
                               Flexible(
                                 child: Text(
-                                  'ESP32 Online - 192.168.1.42 • Tiap 5 dtk',
+                                  _t.isOnline
+                                      ? 'ESP32 Online • ${_t.waktuServer}'
+                                      : 'ESP32 Offline • terakhir ${_t.waktuServer}',
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     color: mutedSlate,
@@ -127,7 +168,7 @@ class _AdminBerandaPageState extends State<AdminBerandaPage> {
                       Expanded(
                         child: GestureDetector(
                           onTap: () {
-                            setState(() => isAutoMode = true);
+                            _kirim(TelemetryService.instance.setAuto());
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text(
@@ -160,7 +201,12 @@ class _AdminBerandaPageState extends State<AdminBerandaPage> {
                       Expanded(
                         child: GestureDetector(
                           onTap: () {
-                            setState(() => isAutoMode = false);
+                            _kirim(
+                              TelemetryService.instance.setManual(
+                                kipas: _t.kipasOn,
+                                lampu: _t.lampuOn,
+                              ),
+                            );
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text(
@@ -495,7 +541,7 @@ class _AdminBerandaPageState extends State<AdminBerandaPage> {
                           Switch(
                             value: isKipasOn,
                             onChanged: !isAutoMode
-                                ? (val) => setState(() => isKipasOn = val)
+                                ? (val) => _kirim(TelemetryService.instance.setRelayKipas(val))
                                 : null,
                             activeColor: primaryNavy,
                           ),
@@ -531,7 +577,7 @@ class _AdminBerandaPageState extends State<AdminBerandaPage> {
                           Switch(
                             value: isLampuOn,
                             onChanged: !isAutoMode
-                                ? (val) => setState(() => isLampuOn = val)
+                                ? (val) => _kirim(TelemetryService.instance.setRelayLampu(val))
                                 : null,
                             activeColor: primaryNavy,
                           ),

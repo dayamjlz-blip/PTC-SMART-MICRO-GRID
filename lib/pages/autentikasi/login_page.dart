@@ -1,17 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:smart_mikro_grid/models/user.dart';
-import 'package:smart_mikro_grid/navigation/main_navigation.dart';
+import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:provider/provider.dart';
 import 'package:smart_mikro_grid/services/auth_service.dart';
+import 'package:smart_mikro_grid/state/account_state.dart';
 import 'package:smart_mikro_grid/utils/validators.dart';
 import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
-  final User? account;
-
-  const LoginPage({
-    super.key,
-    this.account,
-  });
+  const LoginPage({super.key});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -21,49 +17,61 @@ class _LoginPageState extends State<LoginPage> {
   final formKey = GlobalKey<FormState>();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
-  final AuthService _authService = AuthService();
 
   bool loginSuccess = false;
-  bool isLoading = false;
+  int failedAttempts = 0;
   String message = '';
   bool isPasswordVisible = false;
+  bool _isLoading = false;
 
   Future<void> submitLogin() async {
-    if (!formKey.currentState!.validate()) return;
-
-    setState(() {
-      isLoading = true;
-      message = '';
-    });
-
-    try {
-      final loggedUser = await _authService.loginWithEmail(
-        email: emailController.text,
-        password: passwordController.text,
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        loginSuccess = true;
-        isLoading = false;
-        message = 'Login berhasil. Selamat datang, ${loggedUser.name}!';
-      });
-
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(
-          builder: (context) => MainNavigation(account: loggedUser),
-        ),
-        (route) => false,
-      );
-    } catch (e) {
-      if (!mounted) return;
+    if (!formKey.currentState!.validate()) {
       setState(() {
         loginSuccess = false;
-        isLoading = false;
-        message = e.toString().replaceFirst('Exception: ', '');
+        message = '';
       });
+      return;
+    }
+
+    final account = context.read<AccountState>();
+    final email = emailController.text.trim();
+
+    setState(() => _isLoading = true);
+    final error = await account.login(email, passwordController.text);
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+      loginSuccess = error == null;
+      message = error ?? '';
+      if (error != null) failedAttempts++;
+    });
+    if (error != null) return;
+
+    // Firebase mengubah status login -> AuthGate menampilkan MainNavigation.
+    Navigator.popUntil(context, (route) => route.isFirst);
+  }
+
+  Future<void> forgotPassword() async {
+    final email = emailController.text.trim();
+    if (validateEmailInput(email) != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Isi email yang valid terlebih dahulu')),
+      );
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await AuthService().sendPasswordReset(email);
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Tautan pengaturan ulang kata sandi telah dikirim'),
+        ),
+      );
+    } on fb.FirebaseAuthException catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(AuthService.messageFor(e))),
+      );
     }
   }
 
@@ -149,7 +157,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 4),
                         const Text(
-                          "Masuk menggunakan email terdaftar Anda",
+                          "Masuk ke akun Anda untuk melanjutkan",
                           style: TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),
@@ -184,7 +192,7 @@ class _LoginPageState extends State<LoginPage> {
                           const SizedBox(height: 16),
                         ],
 
-                        // FIELD EMAIL
+                        // FIELD USERNAME
                         const Text(
                           "Email",
                           style: TextStyle(
@@ -202,7 +210,7 @@ class _LoginPageState extends State<LoginPage> {
                             hintStyle: const TextStyle(
                                 fontSize: 12.5, color: Colors.grey),
                             prefixIcon:
-                                const Icon(Icons.email_outlined, size: 20),
+                                const Icon(Icons.person_outline, size: 20),
                             filled: true,
                             fillColor: const Color(0xFFF8FAFC),
                             contentPadding:
@@ -286,14 +294,24 @@ class _LoginPageState extends State<LoginPage> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 24),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: forgotPassword,
+                            child: const Text(
+                              'Lupa kata sandi?',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
 
                         // TOMBOL MASUK
                         SizedBox(
                           width: double.infinity,
                           height: 48,
                           child: ElevatedButton(
-                            onPressed: isLoading ? null : submitLogin,
+                            onPressed: _isLoading ? null : submitLogin,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF2C3E50),
                               elevation: 2,
@@ -301,12 +319,12 @@ class _LoginPageState extends State<LoginPage> {
                                 borderRadius: BorderRadius.circular(24),
                               ),
                             ),
-                            child: isLoading
+                            child: _isLoading
                                 ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
+                                    height: 20,
+                                    width: 20,
                                     child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
+                                      strokeWidth: 2,
                                       color: Colors.white,
                                     ),
                                   )

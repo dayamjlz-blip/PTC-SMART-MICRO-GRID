@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../models/user.dart';
 import 'login_page.dart';
 import 'register_page.dart';
 
 class FigmaWelcomePage extends StatefulWidget {
-  final User? account;
-
-  const FigmaWelcomePage({super.key, this.account});
+  const FigmaWelcomePage({super.key});
 
   @override
   State<FigmaWelcomePage> createState() => _FigmaWelcomePageState();
@@ -76,8 +73,7 @@ class _FigmaWelcomePageState extends State<FigmaWelcomePage> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) =>
-                                  LoginPage(account: widget.account),
+                              builder: (context) => const LoginPage(),
                             ),
                           );
                         },

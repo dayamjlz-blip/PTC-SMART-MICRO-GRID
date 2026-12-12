@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:smart_mikro_grid/models/telemitry_model.dart';
+import 'package:smart_mikro_grid/services/telemetry_service.dart';
 
 class PenggunaBerandaPage extends StatelessWidget {
   const PenggunaBerandaPage({super.key});
@@ -7,22 +9,26 @@ class PenggunaBerandaPage extends StatelessWidget {
   static const Color blue = Color(0xFF6E8FCB);
   static const Color green = Color(0xFF279B69);
 
-  // Nilai telemetri awal (sama dengan beranda Admin)
-  static const double panelPowerW = 1.62;
-  static const double panelVolt = 5.62;
-  static const double panelCurrentMa = 288;
-
-  static const double socPercent = 76;
-  static const double batteryVolt = 4.02;
-  static const double loadCurrentMa = 140;
   static const double criticalSocLimit = 30;
-
-  static const double lightPercent = 68;
-  static const double airTempC = 31.2;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // Telemetri realtime dari ESP32 lewat Firebase Realtime Database.
+    return StreamBuilder<Telemetri>(
+      stream: TelemetryService.instance.telemetriStream,
+      initialData: TelemetryService.instance.latest ?? Telemetri.kosong,
+      builder: (context, snapshot) {
+        final t = snapshot.data ?? Telemetri.kosong;
+        final panelPowerW = t.panelPowerW;
+        final panelVolt = t.panelVolt;
+        final panelCurrentMa = t.panelCurrentMa;
+        final socPercent = t.socPercent;
+        final batteryVolt = t.batteryVolt;
+        final loadCurrentMa = t.batteryCurrentMa;
+        final lightPercent = t.lightPercent;
+        final airTempC = t.airTempC;
+
+        return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -49,9 +55,9 @@ class PenggunaBerandaPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 5),
-              const Text(
-                'Rabu, 18 November 2026 • Data monitoring',
-                style: TextStyle(
+              Text(
+                '${t.waktuServer} • Data monitoring',
+                style: const TextStyle(
                   fontSize: 12,
                   color: Colors.black54,
                 ),
@@ -70,19 +76,33 @@ class PenggunaBerandaPage extends StatelessWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        _statusChip('ESP32 Online', green),
-                        _statusChip('Mode: Otomatis EMS', navy),
+                        t.isOnline
+                            ? _statusChip('ESP32 Online', green)
+                            : _statusChip('ESP32 Offline', Colors.red),
                         _statusChip(
-                          'Proteksi baterai normal',
-                          green,
+                          t.modeOperasi.toUpperCase() == 'AUTO'
+                              ? 'Mode: Otomatis EMS'
+                              : 'Mode: Manual',
+                          navy,
                         ),
+                        socPercent <= criticalSocLimit
+                            ? _statusChip(
+                                'Proteksi baterai aktif',
+                                Colors.red,
+                              )
+                            : _statusChip(
+                                'Proteksi baterai normal',
+                                green,
+                              ),
                       ],
                     ),
                     const SizedBox(height: 14),
-                    const Text(
-                      'Sistem Smart Micro-Grid sedang berjalan. '
-                      'Status energi ditampilkan secara berkala.',
-                      style: TextStyle(
+                    Text(
+                      t.alasanEms.isEmpty
+                          ? 'Sistem Smart Micro-Grid sedang berjalan. '
+                              'Status energi ditampilkan secara berkala.'
+                          : t.alasanEms,
+                      style: const TextStyle(
                         fontSize: 13,
                         color: Colors.black54,
                         height: 1.5,
@@ -278,16 +298,16 @@ class PenggunaBerandaPage extends StatelessWidget {
                         Expanded(
                           child: _relayBox(
                             'Relay lampu',
-                            'Menyala',
-                            true,
+                            t.lampuOn ? 'Menyala' : 'Mati',
+                            t.lampuOn,
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: _relayBox(
                             'Relay kipas',
-                            'Mati',
-                            false,
+                            t.kipasOn ? 'Menyala' : 'Mati',
+                            t.kipasOn,
                           ),
                         ),
                       ],
@@ -358,6 +378,8 @@ class PenggunaBerandaPage extends StatelessWidget {
           ),
         ),
       ),
+    );
+      },
     );
   }
 

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:smart_mikro_grid/pages/catatan/notes_page.dart';
+import 'package:smart_mikro_grid/state/account_state.dart';
 
 class PenggunaAkunPage extends StatefulWidget {
   final String nama;
@@ -164,6 +167,16 @@ class _PenggunaAkunPageState extends State<PenggunaAkunPage> {
                         icon: Icons.lock_rounded,
                         title: 'Ganti kata sandi',
                         onTap: _gantiPassword,
+                      ),
+                      _menuItem(
+                        icon: Icons.sticky_note_2_rounded,
+                        title: 'Catatan Cloud',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const NotesPage(),
+                          ),
+                        ),
                       ),
                       _menuItem(
                         icon: Icons.support_agent_rounded,
@@ -341,6 +354,7 @@ class _PenggunaAkunPageState extends State<PenggunaAkunPage> {
                 if (namaBaru.isEmpty) return;
 
                 setState(() => _nama = namaBaru);
+                context.read<AccountState>().updateName(namaBaru);
                 Navigator.pop(dialogContext);
                 _snack('Nama profil diperbarui');
               },
@@ -543,11 +557,8 @@ class _PenggunaAkunPageState extends State<PenggunaAkunPage> {
               onPressed: () {
                 Navigator.pop(dialogContext);
 
-                // Jika route '/login' sudah terdaftar di main.dart,
-                // aktifkan baris di bawah ini dan hapus _snack(...)
-                // Navigator.of(context)
-                //     .pushNamedAndRemoveUntil('/login', (route) => false);
-                _snack('Fitur keluar akan dihubungkan ke autentikasi.');
+                // signOut; AuthGate otomatis menampilkan halaman Welcome.
+                context.read<AccountState>().logout();
               },
               child: const Text('Keluar'),
             ),

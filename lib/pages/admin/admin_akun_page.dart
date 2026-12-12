@@ -1,7 +1,9 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:smart_mikro_grid/models/user.dart';
-import 'package:smart_mikro_grid/pages/autentikasi/figma_welcome_page.dart';
+import 'package:smart_mikro_grid/pages/catatan/notes_page.dart';
+import 'package:smart_mikro_grid/state/account_state.dart';
 
 class AdminAkunPage extends StatefulWidget {
   final User? account;
@@ -680,14 +682,9 @@ class _AdminAkunPageState extends State<AdminAkunPage> {
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   onPressed: () {
-                    Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            FigmaWelcomePage(account: widget.account),
-                      ),
-                      (route) => false,
-                    );
+                    // Tutup panel dulu, lalu signOut; AuthGate menampilkan Welcome.
+                    Navigator.pop(panelContext);
+                    context.read<AccountState>().logout();
                   },
                   child: const Text(
                     'Ya, Keluar',
@@ -897,6 +894,15 @@ class _AdminAkunPageState extends State<AdminAkunPage> {
                 Icons.help_outline,
                 'Bantuan',
                 showHelp,
+              ),
+
+              menuItem(
+                Icons.sticky_note_2_outlined,
+                'Catatan Cloud',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const NotesPage()),
+                ),
               ),
 
               menuItem(

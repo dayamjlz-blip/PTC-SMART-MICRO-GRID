@@ -38,17 +38,20 @@ class _MainNavigationState extends State<MainNavigation> {
     // Daftar halaman sesuai role
     final List<Widget> pages = isAdmin
         ? [
-            const AdminBerandaPage(),
+            AdminBerandaPage(account: widget.account),
             const AdminAnalisisPage(),
-            const AdminModelAiPage(),
+            AdminModelAiPage(account: widget.account),
             const AdminRiwayatPage(),
-            const AdminAkunPage(),
+            AdminAkunPage(account: widget.account),
           ]
         : [
             const PenggunaBerandaPage(),
             const PenggunaModelAiPage(),
             const PenggunaRiwayatPage(),
-            const PenggunaAkunPage(),
+            PenggunaAkunPage(
+              nama: widget.account?.name ?? 'Pengguna',
+              email: widget.account?.email ?? '-',
+            ),
           ];
 
     // Daftar menu BottomNavigationBar sesuai role
